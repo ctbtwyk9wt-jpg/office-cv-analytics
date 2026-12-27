@@ -1,0 +1,37 @@
+# Demo office layout. Zone coordinates are normalized (0-1) so they work at any resolution.
+rooms:
+  - id: lobby
+    name: Lobby
+    occupancy_threshold: 4
+    camera:
+      source: demo
+    zones:
+      - id: entrance
+        name: Entrance
+        kind: rectangle
+        x1: 0.02
+        y1: 0.08
+        x2: 0.38
+        y2: 0.96
+      - id: floor
+        name: Open Floor
+        kind: polygon
+        points:
+          - [0.40, 0.10]
+          - [0.98, 0.10]
+          - [0.98, 0.96]
+          - [0.40, 0.96]
+
+  - id: meeting
+    name: Meeting Room
+    occupancy_threshold: 3
+    camera:
+      source: demo
+    zones:
+      - id: table
+        name: Conference Table
+        kind: rectangle
+        x1: 0.12
+        y1: 0.18
+        x2: 0.88
+        y2: 0.90

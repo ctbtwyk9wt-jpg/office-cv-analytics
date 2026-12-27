@@ -1,0 +1,25 @@
+services:
+  analytics:
+    build: .
+    container_name: office-cv-analytics
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_MODE: ${APP_MODE:-demo}
+      DETECTOR_BACKEND: ${DETECTOR_BACKEND:-mock}
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      ROOMS_CONFIG_PATH: /app/configs/rooms.yaml
+      LOG_FORMAT: json
+    volumes:
+      - ./configs:/app/configs:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

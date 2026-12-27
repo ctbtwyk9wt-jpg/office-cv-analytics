@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Office CV Analytics</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f1419'/><circle cx='16' cy='16' r='8' fill='%235ec8a8'/></svg>" />
+    <style>
+      :root {
+        --bg: #0f1419;
+        --panel: #1a222c;
+        --line: #2b3642;
+        --text: #e8eef4;
+        --muted: #93a1b0;
+        --accent: #5ec8a8;
+        --warn: #f0b429;
+        --danger: #ef6b6b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        padding: 20px 28px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+      }
+      h1 { margin: 0; font-size: 1.25rem; font-weight: 650; }
+      .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+      .status {
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #16352c;
+        color: var(--accent);
+        font-size: 0.85rem;
+      }
+      main { padding: 24px 28px 40px; display: grid; gap: 18px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .card h2 { margin: 0; font-size: 1.05rem; }
+      .card-head {
+        padding: 14px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+      }
+      .pill {
+        font-size: 0.75rem;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #243140;
+        color: var(--muted);
+      }
+      .pill.hot { background: #3a2424; color: var(--danger); }
+      img.feed {
+        width: 100%;
+        display: block;
+        background: #0b0f13;
+        min-height: 180px;
+        object-fit: cover;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        padding: 14px 16px;
+      }
+      .stat { background: #141b22; border-radius: 10px; padding: 10px; }
+      .stat .label { color: var(--muted); font-size: 0.75rem; }
+      .stat .value { font-size: 1.2rem; margin-top: 4px; }
+      .zones, .alerts { padding: 0 16px 16px; color: var(--muted); font-size: 0.88rem; }
+      .alerts ul { margin: 8px 0 0; padding-left: 18px; }
+      .alerts li { margin-bottom: 6px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Office CV Analytics</h1>
+        <div class="sub">Live room occupancy, dwell time, and overcrowding alerts</div>
+      </div>
+      <div id="ready" class="status">starting…</div>
+    </header>
+    <main>
+      <div id="rooms" class="grid"></div>
+    </main>
+    <script>
+      const roomsEl = document.getElementById("rooms");
+      const readyEl = document.getElementById("ready");
+
+      function card(room) {
+        const hot = room.overcrowded ? "hot" : "";
+        const zones = (room.zones || [])
+          .map((z) => `${z.zone_name}: ${z.count}`)
+          .join(" · ") || "No zones";
+        const alerts = (room.recent_alerts || [])
+          .slice(0, 4)
+          .map((a) => `<li>${a.message}</li>`)
+          .join("") || "<li>No alerts yet</li>";
+        return `
+          <article class="card">
+            <div class="card-head">
+              <h2>${room.room_name}</h2>
+              <span class="pill ${hot}">${room.overcrowded ? "overcrowded" : "normal"}</span>
+            </div>
+            <img class="feed" alt="${room.room_name} camera" src="/api/rooms/${room.room_id}/frame.jpg?t=${Date.now()}" />
+            <div class="stats">
+              <div class="stat"><div class="label">Occupancy</div><div class="value">${room.occupancy} / ${room.threshold}</div></div>
+              <div class="stat"><div class="label">Peak</div><div class="value">${room.peak_occupancy}</div></div>
+              <div class="stat"><div class="label">Avg dwell</div><div class="value">${room.average_dwell_seconds}s</div></div>
+            </div>
+            <div class="zones">${zones}</div>
+            <div class="alerts"><strong>Recent alerts</strong><ul>${alerts}</ul></div>
+          </article>
+        `;
+      }
+
+      async function refresh() {
+        try {
+          const ready = await fetch("/ready");
+          readyEl.textContent = ready.ok ? "ready" : "warming up";
+          const payload = await fetch("/api/rooms").then((r) => r.json());
+          roomsEl.innerHTML = (payload.rooms || []).map(card).join("") || "<p>Waiting for first frames…</p>";
+        } catch (err) {
+          readyEl.textContent = "offline";
+        }
+      }
+
+      refresh();
+      setInterval(refresh, 1000);
+    </script>
+  </body>
+</html>

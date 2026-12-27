@@ -1,5 +1,3 @@
-ultralytics==8.0.200
-opencv-python
-numpy
-requests
-python-dotenv
+# Runtime dependencies for the default demo / API install (no GPU, no YOLO weights).
+# For real YOLOv8 inference: pip install -e ".[yolo]"
+-e .
